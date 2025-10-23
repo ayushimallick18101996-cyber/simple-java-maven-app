@@ -1,28 +1,38 @@
 pipeline {
     agent any
-    options {
-        skipStagesAfterUnstable()
+    tools {
+        jdk 'JDK21'       // Name of JDK configured in Jenkins
+        maven 'Maven3'    // Name of Maven configured in Jenkins
     }
     stages {
+        stage('Checkout') {
+            steps {
+                git branch: 'main',
+                    url: 'https://github.com/ayushimallick18101996-cyber/simple-java-maven-app.git',
+                    credentialsId: 'github-creds'
+            }
+        }
         stage('Build') {
             steps {
-                sh 'mvn -B -DskipTests clean package'
+                bat 'mvn clean install' // Windows; use sh for Linux/macOS
             }
         }
         stage('Test') {
             steps {
-                sh 'mvn test'
-            }
-            post {
-                always {
-                    junit 'target/surefire-reports/*.xml'
-                }
+                // JUnit plugin parses test reports
+                junit '**/target/surefire-reports/*.xml'
             }
         }
-        stage('Deliver') { 
-            steps {
-                sh './jenkins/scripts/deliver.sh' 
-            }
+    }
+    post {
+        always {
+            echo 'Build finished!'
+        }
+        success {
+            echo 'Build succeeded!'
+        }
+        failure {
+            echo 'Build failed!'
         }
     }
 }
